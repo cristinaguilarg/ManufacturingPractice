@@ -1,4 +1,4 @@
-\# Manufacturing Technical Practice — WIP \& Raw Material Control
+# Manufacturing Technical Practice — WIP \& Raw Material Control
 
 
 
@@ -6,7 +6,7 @@ Aplicación Full-Stack para la gestión de catálogos de Customers, Raw Material
 
 
 
-\## Tecnologías Utilizadas
+## Tecnologías Utilizadas
 
 * Base de Datos: SQL Server
 * Backend: .NET 9 Web API + Entity Framework Core 9 + Scalar (OpenAPI)
@@ -22,7 +22,7 @@ El diagrama de Manufacturing establece una relación de muchos a muchos entre WI
 
 
 
-\## Instrucciones de Ejecución
+##Instrucciones de Ejecución
 
 
 
@@ -50,11 +50,11 @@ El diagrama de Manufacturing establece una relación de muchos a muchos entre WI
   2. Verificar que la propiedad baseUrl en src/app/services/manufacturing.service.ts coincida con el puerto HTTPS/HTTP en el que levantó tu API (https://localhost:7210/api).
   3. Instalar dependencias y ejecutar la aplicación:
 
-&#x09;npm install
+npm install
 
-&#x09;ng serve -o
+ng serve -o
 
-&#x20;  4. Abrir el navegador en http://localhost:4200
+ 4. Abrir el navegador en http://localhost:4200
 
 
 
