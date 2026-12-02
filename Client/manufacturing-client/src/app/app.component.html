@@ -1,0 +1,402 @@
+<div class="container">
+  <header class="header">
+    <div>
+      <h2 style="margin: 0">Manufacturing Floor Control</h2>
+      <small style="color: #64748b"
+        >WIP, Customers & Raw Material Inventory</small
+      >
+    </div>
+    <div class="field">
+      <label>Operador en Sesión (UpdatedBy):</label>
+      <input [(ngModel)]="api.currentUser" placeholder="Nombre de usuario" />
+    </div>
+  </header>
+
+  <div *ngIf="errorMsg" class="alert-error">
+    <strong>Error:</strong> {{ errorMsg }}
+  </div>
+
+  <nav class="tabs">
+    <button [class.active]="tab === 'wips'" (click)="tab = 'wips'">
+      Work In Process (WIP)
+    </button>
+    <button [class.active]="tab === 'materials'" (click)="tab = 'materials'">
+      Raw Materials
+    </button>
+    <button [class.active]="tab === 'customers'" (click)="tab = 'customers'">
+      Customers
+    </button>
+  </nav>
+
+  <section *ngIf="tab === 'wips'">
+    <div class="card">
+      <h3 style="margin-top: 0">
+        {{ wipForm.id ? "Editar Registro WIP" : "Registrar Nuevo WIP" }}
+      </h3>
+      <form (ngSubmit)="submitWip()" class="form-grid">
+        <div class="field">
+          <label>Serial Number *</label>
+          <input
+            [(ngModel)]="wipForm.serialNumber"
+            name="sn"
+            maxlength="30"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Work Order *</label>
+          <input
+            [(ngModel)]="wipForm.workOrder"
+            name="wo"
+            maxlength="20"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Customer *</label>
+          <select [(ngModel)]="wipForm.customerId" name="cust" required>
+            <option [ngValue]="null" disabled>Seleccionar...</option>
+            <option *ngFor="let c of customers" [ngValue]="c.id">
+              {{ c.customerCode }} - {{ c.name }}
+            </option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Part Number *</label>
+          <input
+            [(ngModel)]="wipForm.partNumber"
+            name="pn"
+            maxlength="30"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Operation *</label>
+          <select [(ngModel)]="wipForm.operation" name="op" required>
+            <option value="Assembly">Assembly</option>
+            <option value="Test">Test</option>
+            <option value="Packing">Packing</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Status *</label>
+          <select [(ngModel)]="wipForm.status" name="st" required>
+            <option value="In Process">In Process</option>
+            <option value="On Hold">On Hold</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="submit" class="btn btn-primary">
+            {{ wipForm.id ? "Actualizar" : "Guardar WIP" }}
+          </button>
+          <button
+            type="button"
+            *ngIf="wipForm.id"
+            class="btn btn-secondary"
+            (click)="resetWipForm()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Serial Number</th>
+            <th>Work Order</th>
+            <th>Customer</th>
+            <th>Part Number</th>
+            <th>Operation</th>
+            <th>Status</th>
+            <th>Auditoría</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let w of wips">
+            <td>
+              <strong>{{ w.serialNumber }}</strong>
+            </td>
+            <td>{{ w.workOrder }}</td>
+            <td>{{ w.customer?.name }}</td>
+            <td>{{ w.partNumber }}</td>
+            <td>{{ w.operation }}</td>
+            <td>{{ w.status }}</td>
+            <td>
+              <small
+                >{{ w.updatedBy }}<br />{{ w.updated | date : "short" }}</small
+              >
+            </td>
+            <td class="actions">
+              <button class="btn btn-warning" (click)="editWip(w)">
+                Editar
+              </button>
+              <button class="btn btn-info" (click)="selectWipForMaterials(w)">
+                Materiales ({{ w.wipRawMaterials?.length || 0 }})
+              </button>
+              <button class="btn btn-danger" (click)="removeWip(w.id)">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="selectedWip" class="material-panel">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+        "
+      >
+        <h4 style="margin: 0">
+          Materia Prima Consumida — Serial: {{ selectedWip.serialNumber }} (WO:
+          {{ selectedWip.workOrder }})
+        </h4>
+        <button class="btn btn-secondary" (click)="selectedWip = null">
+          Cerrar Panel
+        </button>
+      </div>
+
+      <div
+        style="display: flex; gap: 10px; margin-bottom: 16px; align-items: end"
+      >
+        <div class="field" style="flex: 2">
+          <label>Materia Prima Disponible</label>
+          <select [(ngModel)]="assignMatId">
+            <option [ngValue]="null" disabled>Seleccione material...</option>
+            <option *ngFor="let m of materials" [ngValue]="m.id">
+              {{ m.partNumber }} - {{ m.description }} (Disponible:
+              {{ m.onHandQty }} {{ m.unitOfMeasure }})
+            </option>
+          </select>
+        </div>
+        <div class="field" style="flex: 1">
+          <label>Cantidad a Consumir</label>
+          <input type="number" [(ngModel)]="assignQty" min="0.01" step="0.01" />
+        </div>
+        <button class="btn btn-primary" (click)="addMaterialToWip()">
+          Asignar y Descontar
+        </button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Descripción</th>
+            <th>Cantidad Usada</th>
+            <th>Unidad</th>
+            <th>Asignado por</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of selectedWip.wipRawMaterials">
+            <td>{{ item.rawMaterial?.partNumber }}</td>
+            <td>{{ item.rawMaterial?.description }}</td>
+            <td>
+              <strong>{{ item.quantityUsed }}</strong>
+            </td>
+            <td>{{ item.rawMaterial?.unitOfMeasure }}</td>
+            <td>{{ item.updatedBy }}</td>
+            <td>
+              <button
+                class="btn btn-danger"
+                (click)="unassignMaterial(item.id)"
+              >
+                Quitar y Devolver Stock
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!selectedWip.wipRawMaterials?.length">
+            <td colspan="6" style="text-align: center; color: #64748b">
+              Este WIP aún no tiene materia prima asignada.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= TAB 2: RAW MATERIALS ================= -->
+  <section *ngIf="tab === 'materials'">
+    <div class="card">
+      <h3 style="margin-top: 0">
+        {{ matForm.id ? "Editar Materia Prima" : "Nueva Materia Prima" }}
+      </h3>
+      <form (ngSubmit)="submitMaterial()" class="form-grid">
+        <div class="field">
+          <label>Part Number *</label>
+          <input
+            [(ngModel)]="matForm.partNumber"
+            name="mpn"
+            maxlength="30"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Description *</label>
+          <input
+            [(ngModel)]="matForm.description"
+            name="mdesc"
+            maxlength="100"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>OnHandQty *</label>
+          <input
+            type="number"
+            [(ngModel)]="matForm.onHandQty"
+            name="mqty"
+            step="0.01"
+            min="0"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Unit Of Measure *</label>
+          <select [(ngModel)]="matForm.unitOfMeasure" name="muom" required>
+            <option value="EA">EA</option>
+            <option value="KG">KG</option>
+            <option value="M">M</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="submit" class="btn btn-primary">
+            {{ matForm.id ? "Actualizar" : "Guardar" }}
+          </button>
+          <button
+            type="button"
+            *ngIf="matForm.id"
+            class="btn btn-secondary"
+            (click)="resetMatForm()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Description</th>
+            <th>OnHandQty (Disponible)</th>
+            <th>UOM</th>
+            <th>Auditoría</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of materials">
+            <td>
+              <strong>{{ m.partNumber }}</strong>
+            </td>
+            <td>{{ m.description }}</td>
+            <td>{{ m.onHandQty }}</td>
+            <td>{{ m.unitOfMeasure }}</td>
+            <td>
+              <small
+                >{{ m.updatedBy }} ({{ m.updated | date : "short" }})</small
+              >
+            </td>
+            <td class="actions">
+              <button class="btn btn-warning" (click)="editMaterial(m)">
+                Editar
+              </button>
+              <button class="btn btn-danger" (click)="removeMaterial(m.id)">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section *ngIf="tab === 'customers'">
+    <div class="card">
+      <h3 style="margin-top: 0">
+        {{ custForm.id ? "Editar Customer" : "Nuevo Customer" }}
+      </h3>
+      <form (ngSubmit)="submitCustomer()" class="form-grid">
+        <div class="field">
+          <label>Customer Code *</label>
+          <input
+            [(ngModel)]="custForm.customerCode"
+            name="ccode"
+            maxlength="10"
+            required
+          />
+        </div>
+        <div class="field">
+          <label>Name *</label>
+          <input
+            [(ngModel)]="custForm.name"
+            name="cname"
+            maxlength="50"
+            required
+          />
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="submit" class="btn btn-primary">
+            {{ custForm.id ? "Actualizar" : "Guardar" }}
+          </button>
+          <button
+            type="button"
+            *ngIf="custForm.id"
+            class="btn btn-secondary"
+            (click)="resetCustForm()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer Code</th>
+            <th>Name</th>
+            <th>Auditoría</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of customers">
+            <td>
+              <strong>{{ c.customerCode }}</strong>
+            </td>
+            <td>{{ c.name }}</td>
+            <td>
+              <small
+                >{{ c.updatedBy }} ({{ c.updated | date : "short" }})</small
+              >
+            </td>
+            <td class="actions">
+              <button class="btn btn-warning" (click)="editCustomer(c)">
+                Editar
+              </button>
+              <button class="btn btn-danger" (click)="removeCustomer(c.id)">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
