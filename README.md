@@ -54,7 +54,7 @@ npm install
 
 ng serve -o
 
- 4. Abrir el navegador en http://localhost:4200
+ iv. Abrir el navegador en http://localhost:4200
 
 
 
