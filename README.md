@@ -48,12 +48,7 @@ El diagrama de Manufacturing establece una relación de muchos a muchos entre WI
 
   1. Abrir una terminal en Client/manufacturing-client.
   2. Verificar que la propiedad baseUrl en src/app/services/manufacturing.service.ts coincida con el puerto HTTPS/HTTP en el que levantó tu API (https://localhost:7210/api).
-  3. Instalar dependencias y ejecutar la aplicación:
-
-npm install
-
-ng serve -o
-
+  3. Instalar dependencias y ejecutar la aplicación: ```npm install ng serve -o```
   4. Abrir el navegador en http://localhost:4200
 
 
